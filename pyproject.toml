@@ -1,0 +1,25 @@
+[project]
+name = "uvc-viewer"
+version = "0.1.0"
+description = "USB UVC video viewer with image capture"
+authors = [
+    {name = "UVC Viewer", email = "user@example.com"}
+]
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "opencv-python>=4.8.0",
+    "PySide6>=6.6.0",
+    "pyinstaller>=6.0.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["camera", "ui", "utils"]
+
+[tool.uv]
+dev-dependencies = []
+
