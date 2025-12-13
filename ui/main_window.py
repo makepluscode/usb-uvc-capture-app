@@ -13,8 +13,9 @@ from ui.styles import (
 from utils.paths import generate_unique_filename
 from utils.config import (
     RESOLUTIONS, DEFAULT_RESOLUTION_INDEX,
-    CAPTURE_BUTTON_SIZE, TIME_UPDATE_INTERVAL, FIXED_DEVICE_INDEX,
-    PREVIEW_WIDTH, PREVIEW_HEIGHT
+    CAPTURE_BUTTON_SIZE, TIME_UPDATE_INTERVAL,
+    PREVIEW_WIDTH, PREVIEW_HEIGHT,
+    DEVICE_SEARCH_RANGE, RESOLUTIONS, DEFAULT_RESOLUTION_INDEX
 )
 
 
@@ -131,25 +132,63 @@ class MainWindow(QMainWindow):
         self.video_label.setPixmap(scaled_pixmap)
     
     def _auto_start_capture(self):
-        """Auto-start capture from fixed device (Device 0 - HDMI capture card)."""
-        # Always use Device 0 and default resolution
-        resolution = RESOLUTIONS[DEFAULT_RESOLUTION_INDEX]
-        width, height = resolution.width, resolution.height
+        """Auto-start capture by scanning for preferred device."""
+        selected_device_index = -1
+        selected_cap = None
+        fallback_cap = None
+        fallback_index = -1
+        
+        print("\nCreating capture session...")
+        print(f"Searching for device supporting {PREFERRED_WIDTH}x{PREFERRED_HEIGHT}...")
 
-        # Open capture device
-        self.cap = cv2.VideoCapture(FIXED_DEVICE_INDEX)
+        # 1. Iterate through potential device indexes
+        for device_index in DEVICE_SEARCH_RANGE:
+            temp_cap = cv2.VideoCapture(device_index)
+            
+            if not temp_cap.isOpened():
+                continue
+            
+            # Try to set preferred resolution (1080p)
+            temp_cap.set(cv2.CAP_PROP_FRAME_WIDTH, PREFERRED_WIDTH)
+            temp_cap.set(cv2.CAP_PROP_FRAME_HEIGHT, PREFERRED_HEIGHT)
+            
+            actual_w = int(temp_cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            actual_h = int(temp_cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            
+            print(f"  - Device {device_index}: {actual_w}x{actual_h}")
+            
+            # Check if this device matches our preferred resolution
+            if actual_w == PREFERRED_WIDTH and actual_h == PREFERRED_HEIGHT:
+                selected_device_index = device_index
+                selected_cap = temp_cap
+                print(f"  -> Found preferred device at index {device_index}!")
+                break
+            
+            # Keep the first working device as fallback
+            if fallback_cap is None:
+                fallback_cap = temp_cap
+                fallback_index = device_index
+            else:
+                # Close other non-matching devices
+                temp_cap.release()
 
-        if not self.cap.isOpened():
-            QMessageBox.critical(self, "Capture Error", f"Failed to open device {FIXED_DEVICE_INDEX}")
+        # 2. Decide which device to use
+        if selected_cap is not None:
+            self.cap = selected_cap
+            final_index = selected_device_index
+        elif fallback_cap is not None:
+            print(f"  -> Preferred device not found. Using fallback device {fallback_index}.")
+            self.cap = fallback_cap
+            final_index = fallback_index
+        else:
+            QMessageBox.critical(self, "Capture Error", "No suitable camera found.")
             return
 
-        # Set resolution
-        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, width)
-        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, height)
-
+        # 3. Final configuration check
         actual_width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         actual_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-        print(f"✓ Capture started: Device {FIXED_DEVICE_INDEX} at {actual_width}×{actual_height}, Preview: 10Hz")
+        
+        print(f"✓ Capture started: Device {final_index} at {actual_width}×{actual_height}, Preview: 10Hz")
     
     def _capture_image(self):
         """Capture and save the current frame."""

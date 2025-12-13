@@ -22,11 +22,10 @@ RESOLUTIONS = [
 
 # Default settings
 DEFAULT_RESOLUTION_INDEX = 2  # 1920×1080 (FHD)
-FIXED_DEVICE_INDEX = 0  # Always use Device 0 (HDMI capture card)
-DEFAULT_FPS = 60
-FALLBACK_FPS = 30
-
 # Device detection
+DEVICE_SEARCH_RANGE = range(4)  # Probe devices 0, 1, 2, 3
+PREFERRED_WIDTH = 1920
+PREFERRED_HEIGHT = 1080
 MAX_DEVICE_PROBE_INDEX = 6  # Probe devices 0..5
 
 # UI constants
