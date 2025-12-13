@@ -50,3 +50,14 @@ VIDEO_CONTAINER_STYLE = "background-color: black;"
 
 # Video label style
 VIDEO_LABEL_STYLE = "background-color: black;"
+
+# Info label style (Top Left)
+INFO_LABEL_STYLE = """
+    QLabel {
+        color: #aaaaaa;
+        background-color: transparent;
+        padding: 8px 0px;
+        font-size: 14px;
+        font-weight: normal;
+    }
+"""

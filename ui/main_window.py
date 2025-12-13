@@ -8,14 +8,13 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap, QImage
 from ui.styles import (
     TIME_LABEL_STYLE, CAPTURE_BUTTON_STYLE,
-    VIDEO_LABEL_STYLE
+    VIDEO_LABEL_STYLE, INFO_LABEL_STYLE
 )
 from utils.paths import generate_unique_filename
 from utils.config import (
-    RESOLUTIONS, DEFAULT_RESOLUTION_INDEX,
     CAPTURE_BUTTON_SIZE, TIME_UPDATE_INTERVAL,
     PREVIEW_WIDTH, PREVIEW_HEIGHT,
-    DEVICE_SEARCH_RANGE, RESOLUTIONS, DEFAULT_RESOLUTION_INDEX
+    DEVICE_SEARCH_RANGE, PREFERRED_WIDTH, PREFERRED_HEIGHT
 )
 
 
@@ -48,13 +47,26 @@ class MainWindow(QMainWindow):
         main_layout.setSpacing(10)
         central.setLayout(main_layout)
 
-        # Row 1: Time label (centered)
+        # Row 1: Info label + Time label
         time_row = QHBoxLayout()
+        
+        # Info Label (Left)
+        self.info_label = QLabel("Ready")
+        self.info_label.setStyleSheet(INFO_LABEL_STYLE)
+        time_row.addWidget(self.info_label)
+        
         time_row.addStretch()
+        
+        # Time Label (Center)
         self.time_label = QLabel("00:00:00")
         self.time_label.setStyleSheet(TIME_LABEL_STYLE)
         time_row.addWidget(self.time_label)
+        
         time_row.addStretch()
+        # Add dummy widget to balance the center layout if needed, or just stretch
+        # For true centering of time label, we'd need a balanced layout.
+        # But simple stretch is fine for now as info label is small.
+        
         main_layout.addLayout(time_row)
 
         # Row 2: Video preview (fixed size 1280x720)
@@ -187,8 +199,21 @@ class MainWindow(QMainWindow):
         # 3. Final configuration check
         actual_width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         actual_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+        fps = self.cap.get(cv2.CAP_PROP_FPS)
         
-        print(f"✓ Capture started: Device {final_index} at {actual_width}×{actual_height}, Preview: 10Hz")
+        # Try to read FourCC
+        fourcc_val = self.cap.get(cv2.CAP_PROP_FOURCC)
+        fourcc_str = ""
+        try:
+            fourcc_int = int(fourcc_val)
+            fourcc_str = "".join([chr((fourcc_int >> 8 * i) & 0xFF) for i in range(4)])
+        except:
+            fourcc_str = "?"
+            
+        print(f"✓ Capture started: Device {final_index} at {actual_width}×{actual_height}, Preview: {fps} FPS, Format: {fourcc_str}")
+        
+        # Update UI info
+        self.info_label.setText(f"{actual_width} x {actual_height} {int(fps)}Hz")
     
     def _capture_image(self):
         """Capture and save the current frame."""
@@ -209,6 +234,13 @@ class MainWindow(QMainWindow):
         except Exception as e:
             print(f"✗ Save failed: {e}")
             QMessageBox.critical(self, "Save Failed", f"Failed to save image: {str(e)}")
+            
+    def keyPressEvent(self, event):
+        """Handle key press events."""
+        if event.key() == Qt.Key_Escape:
+            self.close()
+        else:
+            super().keyPressEvent(event)
 
     def closeEvent(self, event):
         """Handle window close event."""

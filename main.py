@@ -24,9 +24,10 @@ def main():
 
     signal.signal(signal.SIGINT, signal_handler)
     signal.signal(signal.SIGTERM, signal_handler)
+    # Handle Ctrl+Z (SIGTSTP) as graceful exit too
+    signal.signal(signal.SIGTSTP, signal_handler)
 
     # Allow Ctrl+C to work
-    import signal as sig_module
     timer = QApplication.instance().startTimer(500)
     def timer_event():
         pass

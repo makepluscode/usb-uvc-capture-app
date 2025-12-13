@@ -18,6 +18,8 @@ RESOLUTIONS = [
     Resolution("640×480", 640, 480),
     Resolution("1280×720", 1280, 720),
     Resolution("1920×1080 (FHD)", 1920, 1080),
+    Resolution("2560×1440 (QHD)", 2560, 1440),
+    Resolution("3840×2160 (4K)", 3840, 2160),
 ]
 
 # Default settings
